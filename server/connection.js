@@ -4,7 +4,7 @@ import { WebSocketServer } from 'ws'
  * Attaches a WebSocket server to an existing HTTP server.
  * Returns a send() helper for broadcasting to the active session.
  */
-export function createWSServer(httpServer, token) {
+export function createWSServer(httpServer, token, onInput = () => {}) {
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' })
   let activeSocket = null
 
@@ -28,7 +28,8 @@ export function createWSServer(httpServer, token) {
     ws.on('message', (raw) => {
       let msg
       try { msg = JSON.parse(raw) } catch { return }
-      handleMessage(msg)
+      logInput(msg)
+      onInput(msg)
     })
 
     ws.on('close', (code) => {
@@ -39,7 +40,7 @@ export function createWSServer(httpServer, token) {
     ws.on('error', (err) => console.error('[ws] error:', err.message))
   })
 
-  function handleMessage(msg) {
+  function logInput(msg) {
     switch (msg.type) {
       case 'mousemove':
         process.stdout.write(`\r[mouse]  dx=${String(msg.dx).padStart(4)}  dy=${String(msg.dy).padStart(4)}   `)

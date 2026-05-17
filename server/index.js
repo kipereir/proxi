@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url'
 import express from 'express'
 import { getLocalIP, generateToken, printPairingInfo } from './pairing.js'
 import { createWSServer } from './connection.js'
+import { createInputHandler } from './platform/index.js'
 
 const PORT = 3847
 const DEV = process.env.NODE_ENV !== 'production'
@@ -27,7 +28,8 @@ app.get('*', (_req, res) => {
 })
 
 const server = http.createServer(app)
-createWSServer(server, token)
+const onInput = await createInputHandler()
+createWSServer(server, token, onInput)
 
 server.listen(PORT, '0.0.0.0', async () => {
   console.log(`\nMobile Remote — ${DEV ? 'dev' : 'production'} — port ${PORT}`)

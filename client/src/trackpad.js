@@ -44,6 +44,7 @@ export function initTrackpad(el, send) {
 
     if (wasPrimary && !tapMoved && Date.now() - tapTime < 250) {
       send({ type: 'click', button: tapFingers >= 2 ? 'right' : 'left' })
+      tapMoved = true  // consumed — prevent remaining fingers lifting from re-firing
     }
 
     pointers.delete(e.pointerId)
