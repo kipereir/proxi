@@ -40,8 +40,25 @@ export function createWSServer(httpServer, token) {
   })
 
   function handleMessage(msg) {
-    // Placeholder — platform input handlers will be wired in here
-    console.log('[ws] received:', msg)
+    switch (msg.type) {
+      case 'mousemove':
+        process.stdout.write(`\r[mouse]  dx=${String(msg.dx).padStart(4)}  dy=${String(msg.dy).padStart(4)}   `)
+        break
+      case 'scroll':
+        process.stdout.write(`\r[scroll] dx=${String(msg.dx).padStart(4)}  dy=${String(msg.dy).padStart(4)}   `)
+        break
+      case 'click':
+        process.stdout.write('\n')
+        console.log(`[click]  ${msg.button}`)
+        break
+      case 'key':
+        process.stdout.write('\n')
+        console.log(`[key]    ${JSON.stringify(msg.key)}`)
+        break
+      default:
+        process.stdout.write('\n')
+        console.log('[ws] unknown:', msg)
+    }
   }
 
   function send(obj) {

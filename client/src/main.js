@@ -1,9 +1,13 @@
-const dot = document.getElementById('status-dot')
-const text = document.getElementById('status-text')
+import { initTrackpad } from './trackpad.js'
+import { initKeyboard } from './keyboard.js'
 
-function setStatus(state, label) {
-  dot.className = state
-  text.textContent = label
+const overlay  = document.getElementById('overlay')
+const dot      = document.getElementById('status-dot')
+const statusText = document.getElementById('status-text')
+
+function setStatus(cls, label) {
+  dot.className = cls
+  statusText.textContent = label
 }
 
 const token = new URLSearchParams(location.search).get('token')
@@ -15,31 +19,34 @@ if (!token) {
 }
 
 function connect() {
-  setStatus('connecting', 'Connecting…')
-
+  setStatus('', 'Connecting…')
   const ws = new WebSocket(`ws://${location.host}/ws?token=${token}`)
 
-  ws.addEventListener('open', () => {
-    setStatus('connecting', 'Authenticating…')
-  })
+  function send(obj) {
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj))
+  }
+
+  ws.addEventListener('open', () => setStatus('', 'Authenticating…'))
 
   ws.addEventListener('message', (e) => {
     const msg = JSON.parse(e.data)
     if (msg.type === 'hello') {
       setStatus('connected', 'Connected')
+      overlay.classList.add('hidden')
+      initTrackpad(document.getElementById('trackpad'), send)
+      initKeyboard(document.getElementById('text-input'), send)
     }
   })
 
   ws.addEventListener('close', (e) => {
+    overlay.classList.remove('hidden')
     if (e.code === 4001) {
       setStatus('error', 'Invalid token — rescan the QR code')
     } else {
-      setStatus('error', 'Disconnected — retrying…')
+      setStatus('', 'Disconnected — retrying…')
       setTimeout(connect, 3000)
     }
   })
 
-  ws.addEventListener('error', () => {
-    // close event fires immediately after, handles the UI update
-  })
+  ws.addEventListener('error', () => { /* close fires immediately after */ })
 }
