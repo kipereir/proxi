@@ -1,10 +1,11 @@
 import { WebSocketServer } from 'ws'
+import { executeShortcut } from './shortcuts.js'
 
 /**
  * Attaches a WebSocket server to an existing HTTP server.
  * Returns a send() helper for broadcasting to the active session.
  */
-export function createWSServer(httpServer, token, onInput = () => {}) {
+export function createWSServer(httpServer, token, onInput = () => {}, shortcuts = []) {
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' })
   let activeSocket = null
 
@@ -23,13 +24,19 @@ export function createWSServer(httpServer, token, onInput = () => {}) {
     activeSocket = ws
 
     console.log('[ws] mobile connected')
-    ws.send(JSON.stringify({ type: 'hello' }))
+    ws.send(JSON.stringify({ type: 'hello', shortcuts }))
 
     ws.on('message', (raw) => {
       let msg
       try { msg = JSON.parse(raw) } catch { return }
       logInput(msg)
-      onInput(msg)
+      if (msg.type === 'shortcut') {
+        const sc = shortcuts[msg.index]
+        console.log(`[shortcut] "${sc?.title}" → ${sc?.target}`)
+        executeShortcut(sc)
+      } else {
+        onInput(msg)
+      }
     })
 
     ws.on('close', (code) => {
@@ -56,6 +63,8 @@ export function createWSServer(httpServer, token, onInput = () => {}) {
         process.stdout.write('\n')
         console.log(`[key]    ${JSON.stringify(msg.key)}`)
         break
+      case 'shortcut':
+        break  // logged above before execution
       default:
         process.stdout.write('\n')
         console.log('[ws] unknown:', msg)

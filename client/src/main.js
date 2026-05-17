@@ -1,5 +1,6 @@
 import { initTrackpad } from './trackpad.js'
 import { initKeyboard } from './keyboard.js'
+import { initShortcuts } from './shortcuts.js'
 
 const overlay  = document.getElementById('overlay')
 const dot      = document.getElementById('status-dot')
@@ -35,6 +36,7 @@ function connect() {
       overlay.classList.add('hidden')
       initTrackpad(document.getElementById('trackpad'), send)
       initKeyboard(document.getElementById('text-input'), send)
+      initShortcuts(document.getElementById('shortcut-bar'), msg.shortcuts, send)
     }
   })
 

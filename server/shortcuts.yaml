@@ -1,0 +1,25 @@
+shortcuts:
+  - title: Browser
+    color: "#4285F4"
+    target: "start chrome"
+
+  - title: Terminal
+    color: "#4CAF50"
+    target: "start wt"
+
+  - title: Explorer
+    color: "#FFC107"
+    target: "explorer"
+
+  - title: Notepad
+    color: "#9E9E9E"
+    target: "notepad"
+
+# Linux examples (xdg-open, shell commands):
+#  - title: Browser
+#    color: "#4285F4"
+#    target: "xdg-open https://google.com"
+#
+#  - title: Files
+#    color: "#FFC107"
+#    target: "nautilus"

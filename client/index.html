@@ -96,6 +96,38 @@
     }
     #text-input:focus { border-color: #2a2a2a; }
     #text-input::placeholder { color: #333; }
+
+    /* ── Shortcut bar ── */
+    #shortcut-bar {
+      flex-shrink: 0;
+      border-top: 1px solid #181818;
+      padding: 0.6rem 1rem;
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    #shortcut-bar::-webkit-scrollbar { display: none; }
+
+    #shortcut-bar button {
+      flex-shrink: 0;
+      background: var(--sc-color, #333);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 0 1.1rem;
+      min-height: 40px;
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      opacity: 0.9;
+    }
+    #shortcut-bar button:active { opacity: 1; filter: brightness(1.15); }
   </style>
 </head>
 <body>
@@ -113,6 +145,8 @@
       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
       placeholder="Tap to type…">
   </div>
+
+  <div id="shortcut-bar"></div>
 
   <script type="module" src="./src/main.js"></script>
 </body>
