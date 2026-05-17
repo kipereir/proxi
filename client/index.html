@@ -53,15 +53,62 @@
     /* ── Trackpad ── */
     #trackpad {
       flex: 1;
-      touch-action: none;    /* hand all touch events to Pointer Events API */
+      touch-action: none;
       -webkit-touch-callout: none;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #1e1e1e;
+      transition: background 0.2s;
+    }
+
+    #trackpad-label {
       font-size: 0.7rem;
       letter-spacing: 0.12em;
       text-transform: uppercase;
+      color: #1e1e1e;
+      transition: color 0.2s;
+      pointer-events: none;
+    }
+
+    #trackpad.drag-active {
+      background: #180800;
+      outline: 2px solid rgba(240, 90, 0, 0.35);
+      outline-offset: -2px;
+    }
+    #trackpad.drag-active #trackpad-label {
+      color: rgba(255, 120, 30, 0.6);
+      letter-spacing: 0.18em;
+    }
+
+    /* ── Modifier row ── */
+    #modifier-row {
+      flex-shrink: 0;
+      border-top: 1px solid #181818;
+      padding: 0.45rem 1rem;
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    #modifier-row button {
+      flex: 1;
+      background: #141414;
+      border: 1px solid #222;
+      border-radius: 6px;
+      color: #555;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      min-height: 34px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.1s, color 0.1s, border-color 0.1s;
+    }
+
+    #modifier-row button.active {
+      background: #242424;
+      border-color: #484848;
+      color: #ccc;
     }
 
     /* ── Keyboard bar ── */
@@ -137,7 +184,16 @@
     <span id="status-text">Connecting…</span>
   </div>
 
-  <div id="trackpad">trackpad</div>
+  <div id="trackpad">
+    <span id="trackpad-label">trackpad</span>
+  </div>
+
+  <div id="modifier-row">
+    <button data-mod="ctrl">Ctrl</button>
+    <button data-mod="alt">Alt</button>
+    <button data-mod="shift">Shift</button>
+    <button data-mod="win">Win</button>
+  </div>
 
   <div id="keyboard-bar">
     <label>Keyboard</label>

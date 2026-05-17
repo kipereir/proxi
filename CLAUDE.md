@@ -28,9 +28,9 @@ Node.js Host (Express + ws)
 server/
   index.js              entry point — starts HTTP + WS server, prints QR
   pairing.js            LAN IP detection, token generation, QR terminal output
-  connection.js         WebSocket server, token validation, message routing + logging
-  shortcuts.js          loads server/shortcuts.yaml, executes shell commands
-  shortcuts.yaml        user-defined shortcut buttons (title, color, target)
+  connection.js         WebSocket server, token validation, message routing + logging, sensitivity
+  config.js             loads server/config.yaml, executes shortcut shell commands
+  config.yaml           sensitivity settings + user-defined shortcut buttons
   platform/
     index.js            detects OS + $WAYLAND_DISPLAY, dynamically imports backend
     windows.js          nut.js implementation (Windows + Linux/X11 shared)
@@ -43,8 +43,9 @@ client/
   manifest.json         PWA manifest (standalone, dark theme)
   src/
     main.js             WebSocket connection, reconnect logic, initialises all modules
-    trackpad.js         Pointer Events trackpad — 1-finger mouse, 2-finger scroll, tap/2-tap click
+    trackpad.js         Pointer Events trackpad — mouse, scroll, tap, double-tap, long-press drag
     keyboard.js         text input — keydown for specials, input event for chars (iOS-safe)
+    modifiers.js        Ctrl/Alt/Shift/Win toggle buttons — one-shot, consumed on next key
     shortcuts.js        renders shortcut buttons from server-sent list
 ```
 
@@ -57,7 +58,10 @@ client/
 | `mousemove` | `dx, dy` | relative mouse delta (integers, px) |
 | `scroll` | `dx, dy` | two-finger scroll delta |
 | `click` | `button: 'left'\|'right'` | tap / 2-finger tap |
-| `key` | `key: string` | character or key name (`Backspace`, `Enter`, …) |
+| `key` | `key: string`, `modifiers: string[]` | character or key name; modifiers: `ctrl`,`alt`,`shift`,`win` |
+| `dblclick` | `button` | double-click |
+| `mousedown` | `button` | begin drag (holds button) |
+| `mouseup` | `button` | end drag (releases button) |
 | `shortcut` | `index: number` | execute shortcuts[index].target |
 
 **Server → Client**

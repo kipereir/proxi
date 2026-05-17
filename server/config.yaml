@@ -1,3 +1,9 @@
+# Mouse cursor speed multiplier — increase if the cursor feels sluggish (default: 1.0)
+mouseSensitivity: 1.0
+
+# Scroll speed multiplier (default: 1.0)
+scrollSensitivity: 1.0
+
 shortcuts:
   - title: Browser
     color: "#4285F4"

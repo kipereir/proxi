@@ -5,7 +5,7 @@ import express from 'express'
 import { getLocalIP, generateToken, printPairingInfo } from './pairing.js'
 import { createWSServer } from './connection.js'
 import { createInputHandler } from './platform/index.js'
-import { loadShortcuts } from './shortcuts.js'
+import { loadConfig } from './config.js'
 
 const PORT = 3847
 const DEV = process.env.NODE_ENV !== 'production'
@@ -30,9 +30,9 @@ app.get('*', (_req, res) => {
 
 const server = http.createServer(app)
 const onInput = await createInputHandler()
-const shortcuts = loadShortcuts()
-if (shortcuts.length) console.log(`[shortcuts] loaded ${shortcuts.length} shortcut(s)`)
-createWSServer(server, token, onInput, shortcuts)
+const config = loadConfig()
+console.log(`[config] ${config.shortcuts.length} shortcut(s), mouse×${config.mouseSensitivity}, scroll×${config.scrollSensitivity}`)
+createWSServer(server, token, onInput, config)
 
 server.listen(PORT, '0.0.0.0', async () => {
   console.log(`\nMobile Remote — ${DEV ? 'dev' : 'production'} — port ${PORT}`)

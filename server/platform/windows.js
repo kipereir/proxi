@@ -1,9 +1,7 @@
 import { mouse, keyboard, Point, Key, Button } from '@nut-tree-fork/nut-js'
 
-// Disable nut.js's built-in mouse move animation — we want instant positioning
 mouse.config.mouseSpeed = 10_000
 
-// Server-side cursor position cache — avoids a getPosition() round-trip on every delta
 let pos = null
 
 async function syncPosition() {
@@ -28,6 +26,21 @@ const KEY_MAP = {
   PageDown:   Key.PageDown,
 }
 
+// Single-character → Key enum, needed for modifier combos (e.g. Ctrl+C requires Key.C)
+const CHAR_KEY = {
+  ...Object.fromEntries('abcdefghijklmnopqrstuvwxyz'.split('').map(c => [c, Key[c.toUpperCase()]])),
+  ...Object.fromEntries('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => [c, Key[c]])),
+  ...Object.fromEntries('0123456789'.split('').map(c => [c, Key[`Num${c}`]])),
+}
+
+const MOD_KEY = {
+  ctrl:  Key.LeftControl,
+  alt:   Key.LeftAlt,
+  shift: Key.LeftShift,
+  win:   Key.LeftSuper,
+  meta:  Key.LeftSuper,
+}
+
 export async function handleInput(msg) {
   try {
     switch (msg.type) {
@@ -39,26 +52,49 @@ export async function handleInput(msg) {
         break
       }
       case 'scroll': {
-        // dy > 0 means fingers moved down → scroll content down (natural scrolling)
         const amount = Math.max(1, Math.round(Math.abs(msg.dy) / 8))
         if (msg.dy > 0) await mouse.scrollDown(amount)
         else if (msg.dy < 0) await mouse.scrollUp(amount)
-        if (msg.dx > 0) await mouse.scrollRight(Math.max(1, Math.round(Math.abs(msg.dx) / 8)))
-        else if (msg.dx < 0) await mouse.scrollLeft(Math.max(1, Math.round(Math.abs(msg.dx) / 8)))
+        const hAmount = Math.max(1, Math.round(Math.abs(msg.dx) / 8))
+        if (msg.dx > 0) await mouse.scrollRight(hAmount)
+        else if (msg.dx < 0) await mouse.scrollLeft(hAmount)
         break
       }
       case 'click': {
         await mouse.click(msg.button === 'right' ? Button.RIGHT : Button.LEFT)
         break
       }
+      case 'dblclick': {
+        await mouse.doubleClick(msg.button === 'right' ? Button.RIGHT : Button.LEFT)
+        break
+      }
+      case 'mousedown': {
+        await mouse.pressButton(Button.LEFT)
+        break
+      }
+      case 'mouseup': {
+        await mouse.releaseButton(Button.LEFT)
+        break
+      }
       case 'key': {
-        const mapped = KEY_MAP[msg.key]
-        if (mapped !== undefined) {
-          await keyboard.pressKey(mapped)
-          await keyboard.releaseKey(mapped)
+        const mods = (msg.modifiers ?? []).map(m => MOD_KEY[m]).filter(Boolean)
+        const specialKey = KEY_MAP[msg.key]
+        const charKey = CHAR_KEY[msg.key]
+
+        if (mods.length) await keyboard.pressKey(...mods)
+
+        if (specialKey !== undefined) {
+          await keyboard.pressKey(specialKey)
+          await keyboard.releaseKey(specialKey)
+        } else if (charKey !== undefined) {
+          await keyboard.pressKey(charKey)
+          await keyboard.releaseKey(charKey)
         } else {
           await keyboard.type(msg.key)
         }
+
+        // Release modifiers in reverse order (innermost first)
+        if (mods.length) await keyboard.releaseKey(...[...mods].reverse())
         break
       }
     }

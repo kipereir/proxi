@@ -1,5 +1,6 @@
 import { initTrackpad } from './trackpad.js'
 import { initKeyboard } from './keyboard.js'
+import { initModifiers } from './modifiers.js'
 import { initShortcuts } from './shortcuts.js'
 
 const overlay  = document.getElementById('overlay')
@@ -34,8 +35,9 @@ function connect() {
     if (msg.type === 'hello') {
       setStatus('connected', 'Connected')
       overlay.classList.add('hidden')
+      const consumeModifiers = initModifiers(document.getElementById('modifier-row'))
       initTrackpad(document.getElementById('trackpad'), send)
-      initKeyboard(document.getElementById('text-input'), send)
+      initKeyboard(document.getElementById('text-input'), send, consumeModifiers)
       initShortcuts(document.getElementById('shortcut-bar'), msg.shortcuts, send)
     }
   })

@@ -1,11 +1,8 @@
 import { WebSocketServer } from 'ws'
-import { executeShortcut } from './shortcuts.js'
+import { executeShortcut } from './config.js'
 
-/**
- * Attaches a WebSocket server to an existing HTTP server.
- * Returns a send() helper for broadcasting to the active session.
- */
-export function createWSServer(httpServer, token, onInput = () => {}, shortcuts = []) {
+export function createWSServer(httpServer, token, onInput = () => {}, config = {}) {
+  const { shortcuts = [], mouseSensitivity = 1, scrollSensitivity = 1 } = config
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' })
   let activeSocket = null
 
@@ -17,9 +14,8 @@ export function createWSServer(httpServer, token, onInput = () => {}, shortcuts 
       return
     }
 
-    // Allow re-pairing: close any existing session cleanly
-    if (activeSocket && activeSocket.readyState === activeSocket.OPEN) {
-      activeSocket.close(4002, 'replaced by new connection')
+    if (activeSocket?.readyState === activeSocket?.OPEN) {
+      activeSocket?.close(4002, 'replaced by new connection')
     }
     activeSocket = ws
 
@@ -29,7 +25,16 @@ export function createWSServer(httpServer, token, onInput = () => {}, shortcuts 
     ws.on('message', (raw) => {
       let msg
       try { msg = JSON.parse(raw) } catch { return }
+
+      // Apply sensitivity multipliers before forwarding
+      if (msg.type === 'mousemove') {
+        msg = { ...msg, dx: Math.round(msg.dx * mouseSensitivity), dy: Math.round(msg.dy * mouseSensitivity) }
+      } else if (msg.type === 'scroll') {
+        msg = { ...msg, dx: Math.round(msg.dx * scrollSensitivity), dy: Math.round(msg.dy * scrollSensitivity) }
+      }
+
       logInput(msg)
+
       if (msg.type === 'shortcut') {
         const sc = shortcuts[msg.index]
         console.log(`[shortcut] "${sc?.title}" → ${sc?.target}`)
@@ -41,7 +46,11 @@ export function createWSServer(httpServer, token, onInput = () => {}, shortcuts 
 
     ws.on('close', (code) => {
       console.log(`[ws] disconnected (${code})`)
-      if (activeSocket === ws) activeSocket = null
+      if (activeSocket === ws) {
+        activeSocket = null
+        // Release any held mouse button in case drag was active when connection dropped
+        onInput({ type: 'mouseup', button: 'left' })
+      }
     })
 
     ws.on('error', (err) => console.error('[ws] error:', err.message))
@@ -50,21 +59,35 @@ export function createWSServer(httpServer, token, onInput = () => {}, shortcuts 
   function logInput(msg) {
     switch (msg.type) {
       case 'mousemove':
-        process.stdout.write(`\r[mouse]  dx=${String(msg.dx).padStart(4)}  dy=${String(msg.dy).padStart(4)}   `)
+        process.stdout.write(`\r[mouse]    dx=${String(msg.dx).padStart(4)}  dy=${String(msg.dy).padStart(4)}   `)
         break
       case 'scroll':
-        process.stdout.write(`\r[scroll] dx=${String(msg.dx).padStart(4)}  dy=${String(msg.dy).padStart(4)}   `)
+        process.stdout.write(`\r[scroll]   dx=${String(msg.dx).padStart(4)}  dy=${String(msg.dy).padStart(4)}   `)
         break
       case 'click':
         process.stdout.write('\n')
-        console.log(`[click]  ${msg.button}`)
+        console.log(`[click]    ${msg.button}`)
         break
-      case 'key':
+      case 'dblclick':
         process.stdout.write('\n')
-        console.log(`[key]    ${JSON.stringify(msg.key)}`)
+        console.log(`[click]    ${msg.button} (double)`)
         break
+      case 'mousedown':
+        process.stdout.write('\n')
+        console.log('[drag]     start')
+        break
+      case 'mouseup':
+        process.stdout.write('\n')
+        console.log('[drag]     end')
+        break
+      case 'key': {
+        process.stdout.write('\n')
+        const mods = msg.modifiers?.length ? ` [${msg.modifiers.join('+')}]` : ''
+        console.log(`[key]      ${JSON.stringify(msg.key)}${mods}`)
+        break
+      }
       case 'shortcut':
-        break  // logged above before execution
+        break  // logged after this switch, before execution
       default:
         process.stdout.write('\n')
         console.log('[ws] unknown:', msg)
