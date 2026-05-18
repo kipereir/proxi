@@ -27,6 +27,7 @@ Turn your phone's browser into a low-latency remote control for your PC. No app 
 > ```bash
 > sudo usermod -aG uinput $USER   # then log out and back in
 > ```
+> **IMPORTANT:** ydotoold must be running, so make sure to include that in autostart or prior to launching.
 
 ---
 

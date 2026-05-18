@@ -40,6 +40,19 @@
 
             # nut.js needs pkg-config to find X11 at build time
             export PKG_CONFIG_PATH="${pkgs.libX11}/lib/pkgconfig:${pkgs.libXtst}/lib/pkgconfig:$PKG_CONFIG_PATH"
+            export LD_LIBRARY_PATH="${
+              pkgs.lib.makeLibraryPath [
+                pkgs.libX11
+                pkgs.libXtst
+                pkgs.libXi
+                pkgs.libXext
+                pkgs.libxcb
+                pkgs.libpng
+                pkgs.libjpeg
+                pkgs.stdenv.cc.cc
+                pkgs.zlib
+              ]
+            }:$LD_LIBRARY_PATH"
           '';
         };
       });
