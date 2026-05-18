@@ -28,15 +28,9 @@
           pname = "proxi";
           version = "1.1.0";
 
-          src = pkgs.lib.cleanSourceWith {
-            src = ./.;
-            # Exclude build artefacts and local state from the Nix store path
-            filter = name: type:
-              let base = builtins.baseNameOf name;
-              in !(builtins.elem base [ "node_modules" "release" ".git" "dist" ]);
-          };
+          src = self;
 
-          npmDepsHash = "sha256-ylwdNJfcz6Cx7Ikf4Su2bVPJnQsZgNG8moPZya0rzJ8=";
+          npmDepsHash = "sha256-cf1M22HYnDiGwpqXv2DXl4EZ7PZIzPsl3hiHlGLOcWg=";
 
           nativeBuildInputs = with pkgs; [
             python3
