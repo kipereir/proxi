@@ -1,4 +1,8 @@
 export function initShortcuts(bar, shortcuts, send) {
+  while (bar.firstChild) {
+    bar.removeChild(bar.lastChild)
+  }
+
   if (!shortcuts?.length) {
     bar.hidden = true
     return

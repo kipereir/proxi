@@ -1,6 +1,7 @@
 import http from 'http'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { watch } from 'fs'
 import express from 'express'
 import qrcode from 'qrcode'
 import { getLocalIP, generateToken, printPairingInfo } from './pairing.js'
@@ -47,7 +48,7 @@ if (process.versions.electron) {
   }
 
   electronReadyPromise = app.whenReady()
-  app.on('window-all-closed', () => {})
+  app.on('window-all-closed', () => {process.exit(0)})
 }
 
 const configDir = resolveConfigDir(ElectronApp)
@@ -90,6 +91,12 @@ app.get('/pairing-window', async (_req, res) => {
     h2 { font-size: 16px; font-weight: 600 }
     p { font-size: 13px; color: #aaa }
     .url { font-size: 11px; color: #666; word-break: break-all; text-align: center; max-width: 320px }
+    button {
+      background: #2a2a2a; border: 1px solid #444; color: #aaa;
+      font-size: 12px; padding: 6px 14px; border-radius: 6px; cursor: pointer;
+      -webkit-app-region: no-drag;
+    }
+    button:hover { background: #333; color: #f0f0f0; border-color: #666 }
   </style>
 </head>
 <body>
@@ -97,8 +104,26 @@ app.get('/pairing-window', async (_req, res) => {
   <img src="${qrDataUrl}" width="280" height="280" alt="QR code">
   <p>Scan to connect</p>
   <div class="url">${pairingURL}</div>
+  <button onclick="fetch('/open-config',{method:'POST'})">Edit Config</button>
 </body>
 </html>`)
+})
+
+app.post('/open-config', async (_req, res) => {
+  const configFile = path.join(configDir, 'config.yaml')
+  if (process.versions.electron) {
+    const { shell } = await import('electron')
+    shell.openPath(configFile)
+  } else {
+    const { execFile } = await import('child_process')
+    const [cmd, ...cmdArgs] = process.platform === 'win32'
+      ? ['cmd', '/c', 'start', '', configFile]
+      : process.platform === 'darwin'
+      ? ['open', configFile]
+      : ['xdg-open', configFile]
+    execFile(cmd, cmdArgs)
+  }
+  res.sendStatus(204)
 })
 
 app.use(express.static(clientDir))
@@ -111,7 +136,7 @@ console.log(`[config] ${config.shortcuts.length} shortcut(s), mouse×${config.mo
 
 let electronWin = null
 
-createWSServer(server, token, onInput, config, {
+const wsServer = createWSServer(server, token, onInput, config, {
   onConnect: () => {
     if (electronWin && !electronWin.isDestroyed()) electronWin.minimize()
   },
@@ -131,6 +156,18 @@ await new Promise((resolve, reject) => {
 
 console.log(`\nProxi — ${DEV ? 'dev' : 'production'} — port ${PORT}`)
 await printPairingInfo(pairingURL)
+
+// Watch the config directory so atomic-write editors (write+rename) are detected reliably
+let reloadDebounce = null
+watch(configDir, { persistent: false }, (_, filename) => {
+  if (filename && filename !== 'config.yaml') return
+  clearTimeout(reloadDebounce)
+  reloadDebounce = setTimeout(() => {
+    const newConfig = loadConfig(configDir)
+    wsServer.updateConfig(newConfig)
+    console.log(`[config] reloaded — ${newConfig.shortcuts.length} shortcut(s), mouse×${newConfig.mouseSensitivity}, scroll×${newConfig.scrollSensitivity}`)
+  }, 200)
+})
 
 if (electronReadyPromise && GUI) {
   await electronReadyPromise

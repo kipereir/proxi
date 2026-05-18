@@ -2,7 +2,7 @@ import { WebSocketServer } from 'ws'
 import { executeShortcut } from './config.js'
 
 export function createWSServer(httpServer, token, onInput = () => {}, config = {}, { onConnect } = {}) {
-  const { shortcuts = [], mouseSensitivity = 1, scrollSensitivity = 1 } = config
+  let { shortcuts = [], mouseSensitivity = 1, scrollSensitivity = 1 } = config
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' })
   let activeSocket = null
 
@@ -101,5 +101,12 @@ export function createWSServer(httpServer, token, onInput = () => {}, config = {
     }
   }
 
-  return { send }
+  function updateConfig(newConfig) {
+    shortcuts         = Array.isArray(newConfig.shortcuts) ? newConfig.shortcuts : shortcuts
+    mouseSensitivity  = newConfig.mouseSensitivity  ?? mouseSensitivity
+    scrollSensitivity = newConfig.scrollSensitivity ?? scrollSensitivity
+    send({ type: 'hello', shortcuts })
+  }
+
+  return { send, updateConfig }
 }
