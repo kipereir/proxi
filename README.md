@@ -27,7 +27,6 @@ Turn your phone's browser into a low-latency remote control for your PC. No app 
 > ```bash
 > sudo usermod -aG uinput $USER   # then log out and back in
 > ```
-> **IMPORTANT:** ydotoold must be running, so make sure to include that in autostart or prior to launching.
 
 ---
 
@@ -61,7 +60,14 @@ The server runs on port **3847**. Both the phone and PC must be on the same loca
 
 ## Configuration
 
-Edit `server/config.yaml` to add shortcut buttons and tune sensitivity:
+On first run, Proxi creates a config file in your OS config directory:
+
+| Platform | Path |
+|---|---|
+| **Windows** | `%APPDATA%\Roaming\proxi\config.yaml` |
+| **Linux** | `~/.config/proxi/config.yaml` |
+
+Click **Edit Config** in the QR window to open it directly in your default editor. Changes are picked up live — no restart needed.
 
 ```yaml
 # Increase if the cursor feels sluggish (default: 1.0)
@@ -85,7 +91,7 @@ shortcuts:
   #   target: "xdg-open https://google.com"
 ```
 
-`target` is passed directly to the shell (`cmd.exe` on Windows, `/bin/sh` on Linux) — use whatever you'd type in a terminal. Restart the server to pick up changes.
+`target` is passed directly to the shell (`cmd.exe` on Windows, `/bin/sh` on Linux).
 
 ---
 
@@ -107,17 +113,42 @@ shortcuts:
 ## Development
 
 ```bash
-npm run dev   # node --watch server + Vite dev server with hot reload
+npm run dev   # node --watch server (headless) + Vite dev server with hot reload
 ```
 
 Vite runs on port 5173 and proxies WebSocket connections to the Node server on 3847. The QR code still points at 3847 — the Node server serves the raw `client/` directory in dev mode, so no build step is needed to test changes.
 
-To produce a production build:
+---
+
+## Packaging
+
+### Windows / Linux standalone executable
 
 ```bash
-npm run build   # outputs to dist/
-node server/index.js   # serves dist/ automatically in production mode
+npm install          # installs electron-builder
+npm run pack:win     # → release/Proxi Setup x.x.x.exe  (run on Windows)
+npm run pack:linux   # → release/Proxi-x.x.x.AppImage   (run on Linux)
 ```
+
+> **Cross-compilation:** Windows installers must be built on a Windows machine (or `windows-latest` in GitHub Actions). Linux AppImages build on any Linux host.
+
+> **Icons:** Place `build/icon.ico` (Windows) and `build/icon.png` (Linux/macOS, 512×512) before packaging to replace the default Electron icon.
+
+### Nix (`nix run`)
+
+Starts Proxi in headless mode — QR printed to terminal, no Electron window:
+
+```bash
+nix run
+```
+
+**One-time setup — compute the npm deps hash:**
+
+```bash
+nix build 2>&1 | grep 'got:'
+```
+
+Copy the `sha256-...` value and replace `pkgs.lib.fakeHash` in `flake.nix`, then re-run `nix build`. The hash only needs updating when `package-lock.json` changes.
 
 ---
 
@@ -126,4 +157,11 @@ node server/index.js   # serves dist/ automatically in production mode
 - **No TLS** — traffic is unencrypted. Fine for a home network; add [`mkcert`](https://github.com/FiloSottile/mkcert) if you need it on a less trusted network.
 - **macOS** is not supported yet (stub only).
 - **iOS Safari** has some keyboard quirks (autocorrect, fullscreen). Chrome on Android is the smoothest mobile experience.
-- Shortcuts reload requires a server restart.
+
+---
+
+## Attributions
+
+This application was written entirely by Claude Sonnet 4.6, from project structure to UI choices and even the name.
+Exceptions are the planning file `mobile remote.txt` which is from ChatGPT 5.5.
+And git commit messages are by myself, since I manually tested each change before committing.

@@ -25,12 +25,14 @@ Node.js Host (Express + ws)
 ## File Map
 
 ```
+electron-builder.yml    packaging config — win (NSIS), linux (AppImage); asarUnpack for dist/
 server/
   index.js              entry point — starts HTTP + WS server, opens Electron QR window (--no-gui to skip)
+  electron.cjs          CJS shim — Electron entry point; dynamic-imports index.js to bypass "type":"module"
   pairing.js            LAN IP detection, token generation, QR terminal output
   connection.js         WebSocket server, token validation, message routing + logging, sensitivity
-  config.js             loads server/config.yaml, executes shortcut shell commands
-  config.yaml           sensitivity settings + user-defined shortcut buttons
+  config.js             resolveConfigDir (OS config paths) + loadConfig (seeds on first run, live-reloadable)
+  config.yaml           bundled default config — seeded to OS config dir on first run
   platform/
     index.js            detects OS + $WAYLAND_DISPLAY, dynamically imports backend
     windows.js          nut.js implementation (Windows + Linux/X11 shared)
@@ -94,18 +96,25 @@ Commands are executed as-is with `child_process.exec` — no validation, user-tr
 ## Dev Workflow
 
 ```bash
-nix develop          # enter dev shell (Node 22, ydotool, X11 libs)
+nix develop                   # enter dev shell (Node 22, ydotool, X11 libs)
 npm install
 node server/index.js          # start server — Electron QR window opens automatically
 node server/index.js --no-gui # headless mode — QR code printed to terminal only
+npm run dev                   # hot reload: node --watch (headless) + vite dev server
 ```
 
-For UI development with hot reload:
+Vite proxies `/ws` → `ws://localhost:3847` in dev, so the client connects correctly. The QR URL still points to port 3847 (the Node server serves raw client/ in dev mode). `dev:server` passes `--no-gui` to avoid spawning a new Electron window on every `--watch` restart.
+
+## Build & Package
+
 ```bash
-npm run dev          # concurrently: node --watch server + vite dev server
+npm run pack:win     # vite build + electron-builder → release/Proxi Setup x.x.x.exe  (Windows only)
+npm run pack:linux   # vite build + electron-builder → release/Proxi-x.x.x.AppImage   (Linux)
+nix build            # Nix package (headless) — first run: replace pkgs.lib.fakeHash with hash from error
+nix run              # run Nix package directly
 ```
 
-Vite proxies `/ws` → `ws://localhost:3847` in dev, so the client connects correctly. The QR URL still points to port 3847 (the Node server serves raw client/ in dev mode).
+Config is seeded from `server/config.yaml` to the OS config dir (`~/.config/proxi/` on Linux, `%APPDATA%\Roaming\proxi\` on Windows) on first run. Live-reloads on save; "Edit Config" button in Electron window opens it in the default editor.
 
 ## Known Limitations / Next Steps
 

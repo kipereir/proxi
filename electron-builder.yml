@@ -1,0 +1,33 @@
+appId: io.github.proxi
+productName: Proxi
+copyright: Copyright © 2025
+
+# Only bundle what the packaged app actually needs at runtime.
+# client/ is dev-only (served raw in dev mode); dist/ is the production build.
+files:
+  - server/**
+  - dist/**
+  - package.json
+
+# express.static uses createReadStream with range options which Electron's asar shim
+# does not fully support — unpack the served assets into app.asar.unpacked/.
+asarUnpack:
+  - dist/**
+
+directories:
+  output: release
+
+win:
+  target:
+    - target: portable
+      arch: [x64]
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+
+linux:
+  target:
+    - target: AppImage
+      arch: [x64]
+  category: Utility

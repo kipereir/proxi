@@ -10,7 +10,7 @@ import { createInputHandler } from './platform/index.js'
 import { loadConfig, resolveConfigDir } from './config.js'
 
 const PORT = 3847
-const DEV = process.env.NODE_ENV !== 'production'
+let DEV = process.env.NODE_ENV !== 'production'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
 const GUI = !args.includes('--no-gui')
@@ -46,6 +46,9 @@ if (process.versions.electron) {
     ElectronApp.quit()
     process.exit(0)
   }
+
+  // Packaged apps are always production regardless of NODE_ENV
+  if (ElectronApp.isPackaged) DEV = false
 
   electronReadyPromise = app.whenReady()
   app.on('window-all-closed', () => {process.exit(0)})
