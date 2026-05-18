@@ -22,5 +22,6 @@ export async function createInputHandler() {
     return () => {}
   }
 
+  if (typeof mod.init === 'function') await mod.init()
   return mod.handleInput
 }

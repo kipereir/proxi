@@ -1,4 +1,4 @@
-# Mobile Remote
+# Proxi
 
 A locally-hosted web app that turns a mobile browser into a low-latency remote control for a desktop PC. No mobile app install required — scan a QR code, browser opens, connected.
 

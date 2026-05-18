@@ -1,6 +1,6 @@
 {
-  "name": "Mobile Remote",
-  "short_name": "Remote",
+  "name": "Proxi Client",
+  "short_name": "Proxi",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0a0a0a",

@@ -6,7 +6,7 @@ import qrcode from 'qrcode'
 import { getLocalIP, generateToken, printPairingInfo } from './pairing.js'
 import { createWSServer } from './connection.js'
 import { createInputHandler } from './platform/index.js'
-import { loadConfig } from './config.js'
+import { loadConfig, resolveConfigDir } from './config.js'
 
 const PORT = 3847
 const DEV = process.env.NODE_ENV !== 'production'
@@ -39,18 +39,29 @@ if (process.versions.electron) {
   const { app, BrowserWindow } = await import('electron')
   ElectronApp = app
   ElectronBrowserWindow = BrowserWindow
+
+  if (!ElectronApp.requestSingleInstanceLock()) {
+    console.log('[electron] another instance is already running')
+    ElectronApp.quit()
+    process.exit(0)
+  }
+
   electronReadyPromise = app.whenReady()
   app.on('window-all-closed', () => {})
 }
 
+const configDir = resolveConfigDir(ElectronApp)
 const app = express()
 const token = generateToken()
 const localIP = getLocalIP()
 const pairingURL = `http://${localIP}:${PORT}/?token=${token}`
 
-const clientDir = DEV
+// In a packaged Electron app files live inside app.asar, which express can't serve via
+// range-based createReadStream. Remap to the asarUnpack shadow directory.
+const clientDir = (DEV
   ? path.join(__dirname, '../client')
   : path.join(__dirname, '../dist')
+).replace(/app\.asar(?!\.unpacked)/, 'app.asar.unpacked')
 
 // Pairing window served to the Electron BrowserWindow
 app.get('/pairing-window', async (_req, res) => {
@@ -59,7 +70,7 @@ app.get('/pairing-window', async (_req, res) => {
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Mobile Remote</title>
+  <title>Proxi</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0 }
     body {
@@ -82,7 +93,7 @@ app.get('/pairing-window', async (_req, res) => {
   </style>
 </head>
 <body>
-  <h2>Mobile Remote</h2>
+  <h2>Proxi</h2>
   <img src="${qrDataUrl}" width="280" height="280" alt="QR code">
   <p>Scan to connect</p>
   <div class="url">${pairingURL}</div>
@@ -95,7 +106,7 @@ app.get('*', (_req, res) => res.sendFile(path.join(clientDir, 'index.html')))
 
 const server = http.createServer(app)
 const onInput = await createInputHandler()
-const config = loadConfig()
+const config = loadConfig(configDir)
 console.log(`[config] ${config.shortcuts.length} shortcut(s), mouse×${config.mouseSensitivity}, scroll×${config.scrollSensitivity}`)
 
 let electronWin = null
@@ -106,18 +117,29 @@ createWSServer(server, token, onInput, config, {
   },
 })
 
-await new Promise(resolve => server.listen(PORT, '0.0.0.0', resolve))
-console.log(`\nMobile Remote — ${DEV ? 'dev' : 'production'} — port ${PORT}`)
+await new Promise((resolve, reject) => {
+  server.once('error', reject)
+  server.listen(PORT, '0.0.0.0', resolve)
+}).catch(err => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`[server] port ${PORT} already in use — is Proxi already running?`)
+  } else {
+    console.error('[server] failed to start:', err.message)
+  }
+  process.exit(1)
+})
+
+console.log(`\nProxi — ${DEV ? 'dev' : 'production'} — port ${PORT}`)
 await printPairingInfo(pairingURL)
 
-if (electronReadyPromise) {
+if (electronReadyPromise && GUI) {
   await electronReadyPromise
 
   electronWin = new ElectronBrowserWindow({
     width: 380,
     height: 480,
     resizable: false,
-    title: 'Mobile Remote',
+    title: 'Proxi Connect',
     autoHideMenuBar: true,
     webPreferences: { nodeIntegration: false, contextIsolation: true },
   })

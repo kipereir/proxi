@@ -1,4 +1,4 @@
-# Mobile Remote
+# Proxi
 
 > **Early prototype — feedback welcome.** Core features work; rough edges remain.
 
@@ -35,7 +35,7 @@ Turn your phone's browser into a low-latency remote control for your PC. No app 
 
 ```bash
 git clone <repo-url>
-cd mobile-remote
+cd proxi
 npm install
 ```
 

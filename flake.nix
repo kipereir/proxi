@@ -1,5 +1,5 @@
 {
-  description = "Mobile Remote — local web-based PC remote control";
+  description = "Proxi — local web-based PC remote control";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -35,7 +35,7 @@
           ];
 
           shellHook = ''
-            echo "mobile-remote dev shell"
+            echo "proxi dev shell"
             echo "node $(node --version)  npm $(npm --version)"
 
             # nut.js needs pkg-config to find X11 at build time

@@ -1,7 +1,23 @@
-import { execFile } from 'child_process'
+import { execFile, execFileSync, spawn } from 'child_process'
 import { promisify } from 'util'
 
 const exec = promisify(execFile)
+
+export async function init() {
+  try {
+    execFileSync('pgrep', ['-x', 'ydotoold'], { stdio: 'ignore' })
+  } catch {
+    console.log('[wayland] ydotoold not running — attempting to start...')
+    const daemon = spawn('ydotoold', [], { detached: true, stdio: 'pipe' })
+    daemon.unref()
+    daemon.stderr?.once('data', d => {
+      const msg = d.toString().trim()
+      if (msg) console.warn('[wayland] ydotoold:', msg)
+    })
+    // Give the daemon time to bind its socket before the first ydotool call
+    await new Promise(r => setTimeout(r, 300))
+  }
+}
 
 // Linux input keycodes (input-event-codes.h KEY_* decimal values)
 const NAMED_KEYS = {
