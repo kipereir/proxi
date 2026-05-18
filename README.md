@@ -18,7 +18,7 @@ Turn your phone's browser into a low-latency remote control for your PC. No app 
 |---|---|
 | **Windows** | Node.js 18+, run in a **native terminal** (not WSL) |
 | **Linux / X11** | Node.js 18+, `libXtst` (XTest extension) |
-| **Linux / Wayland** | Node.js 18+, `ydotool` ≥ 1.0, `wtype` |
+| **Linux / Wayland** | Node.js 18+, `ydotool` ≥ 1.0 |
 | **Nix / NixOS** | `nix develop` handles everything |
 
 > **Windows note:** nut.js injects input via the Win32 API and must run in the same user session as your desktop. Avoid running the terminal as Administrator — UAC-elevated windows (Task Manager, etc.) will block synthetic input regardless.
@@ -47,7 +47,13 @@ npm install
 node server/index.js
 ```
 
-A QR code prints in the terminal. Open your phone's camera app, scan it, and tap the notification — the browser opens and connects automatically. You should see a green dot within a second or two.
+A QR code window opens automatically. Open your phone's camera app, scan it, and tap the notification — the browser opens and connects, and the window minimizes. You should see a green dot within a second or two.
+
+To skip the window and print the QR code in the terminal instead:
+
+```bash
+node server/index.js --no-gui
+```
 
 The server runs on port **3847**. Both the phone and PC must be on the same local network.
 
@@ -118,7 +124,6 @@ node server/index.js   # serves dist/ automatically in production mode
 ## Known Limitations
 
 - **No TLS** — traffic is unencrypted. Fine for a home network; add [`mkcert`](https://github.com/FiloSottile/mkcert) if you need it on a less trusted network.
-- **Drag on Wayland** is not yet implemented — `ydotool` has no button-hold command. Works on Windows and Linux/X11.
 - **macOS** is not supported yet (stub only).
 - **iOS Safari** has some keyboard quirks (autocorrect, fullscreen). Chrome on Android is the smoothest mobile experience.
 - Shortcuts reload requires a server restart.

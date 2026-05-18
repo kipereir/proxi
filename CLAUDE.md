@@ -14,7 +14,7 @@ Node.js Host (Express + ws)
     └── routes messages → platform input handler
             ├── windows.js     → nut.js (SendInput)
             ├── linux-x11.js   → nut.js (XTest/X11)
-            ├── linux-wayland.js → ydotool + wtype
+            ├── linux-wayland.js → ydotool only
             └── darwin.js      → stub
 ```
 
@@ -26,7 +26,7 @@ Node.js Host (Express + ws)
 
 ```
 server/
-  index.js              entry point — starts HTTP + WS server, prints QR
+  index.js              entry point — starts HTTP + WS server, opens Electron QR window (--no-gui to skip)
   pairing.js            LAN IP detection, token generation, QR terminal output
   connection.js         WebSocket server, token validation, message routing + logging, sensitivity
   config.js             loads server/config.yaml, executes shortcut shell commands
@@ -35,7 +35,7 @@ server/
     index.js            detects OS + $WAYLAND_DISPLAY, dynamically imports backend
     windows.js          nut.js implementation (Windows + Linux/X11 shared)
     linux-x11.js        re-exports from windows.js (nut.js handles X11 automatically)
-    linux-wayland.js    ydotool (mouse/click/scroll) + wtype (keyboard)
+    linux-wayland.js    ydotool only — mouse, scroll, drag, keyboard (KEY_* codes for named/modified keys, type for plain chars)
     darwin.js           stub
 
 client/
@@ -87,7 +87,7 @@ Commands are executed as-is with `child_process.exec` — no validation, user-tr
 
 **Linux/X11**: same as Windows. Requires `libXtst` (XTest extension) at runtime.
 
-**Linux/Wayland**: requires `ydotool` (user must be in the `uinput` group: `sudo usermod -aG uinput $USER`) and `wtype`. Only tested on wlroots compositors (Sway, Hyprland). GNOME/KDE Wayland support is partial — mouse and keyboard should work via ydotool/wtype; scroll may need tuning. The `ydotool scroll` command syntax varies by version (>=1.0 required).
+**Linux/Wayland**: requires `ydotool` ≥ 1.0 (user must be in the `uinput` group: `sudo usermod -aG uinput $USER`) and `ydotoold` running. No `wtype` dependency. Mouse, scroll, drag, and keyboard all handled via `ydotool`. Tested on wlroots compositors (Sway, Hyprland); GNOME/KDE Wayland support is partial.
 
 **WSL**: not viable for running the host — nut.js injects into the Linux/WSLg environment, not native Windows. Use a native Windows terminal.
 
@@ -96,7 +96,8 @@ Commands are executed as-is with `child_process.exec` — no validation, user-tr
 ```bash
 nix develop          # enter dev shell (Node 22, ydotool, X11 libs)
 npm install
-node server/index.js # start server — QR code prints to terminal
+node server/index.js          # start server — Electron QR window opens automatically
+node server/index.js --no-gui # headless mode — QR code printed to terminal only
 ```
 
 For UI development with hot reload:
@@ -109,9 +110,5 @@ Vite proxies `/ws` → `ws://localhost:3847` in dev, so the client connects corr
 ## Known Limitations / Next Steps
 
 - No TLS — fine for trusted LAN, add `mkcert` if needed over less trusted networks
-- Scroll sensitivity is a magic divisor (currently `/8` on Windows, `/20` on Wayland) — expose as config
-- No modifier key support (Ctrl, Alt, Shift combos) — high-value addition
-- No double-tap → double-click mapping
-- No drag support (long press)
 - darwin.js is a stub
 - Shortcuts are static (loaded at startup) — server restart required to pick up changes

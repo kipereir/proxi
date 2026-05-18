@@ -2,6 +2,7 @@ import http from 'http'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import express from 'express'
+import qrcode from 'qrcode'
 import { getLocalIP, generateToken, printPairingInfo } from './pairing.js'
 import { createWSServer } from './connection.js'
 import { createInputHandler } from './platform/index.js'
@@ -10,31 +11,116 @@ import { loadConfig } from './config.js'
 const PORT = 3847
 const DEV = process.env.NODE_ENV !== 'production'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const args = process.argv.slice(2)
+const GUI = !args.includes('--no-gui')
+
+// Re-launch under Electron for the QR window. process.versions.electron is set when
+// we're already the Electron main process, so this only fires once.
+if (GUI && !process.versions.electron) {
+  try {
+    const { default: electronBin } = await import('electron')
+    const { spawn } = await import('child_process')
+    const child = spawn(electronBin, [path.join(__dirname, 'electron.cjs'), ...args], { stdio: 'inherit' })
+    child.on('error', err => { console.error('[gui] failed to start Electron:', err.message); process.exit(1) })
+    child.on('exit', code => process.exit(code ?? 0))
+    // Block the rest of this module — parent is just a launcher that keeps stdio open.
+    await new Promise(() => {})
+  } catch {
+    console.warn('[gui] electron not found — running headless (install electron or pass --no-gui)')
+  }
+}
+
+// Subscribe to whenReady() immediately so Electron can progress its startup in parallel
+// with the server work below. Calling it late (after awaits) can cause it to never resolve.
+let electronReadyPromise = null
+let ElectronApp = null
+let ElectronBrowserWindow = null
+if (process.versions.electron) {
+  const { app, BrowserWindow } = await import('electron')
+  ElectronApp = app
+  ElectronBrowserWindow = BrowserWindow
+  electronReadyPromise = app.whenReady()
+  app.on('window-all-closed', () => {})
+}
 
 const app = express()
 const token = generateToken()
 const localIP = getLocalIP()
 const pairingURL = `http://${localIP}:${PORT}/?token=${token}`
 
-// Serve client files — raw source in dev (no build step needed), built dist in production
 const clientDir = DEV
   ? path.join(__dirname, '../client')
   : path.join(__dirname, '../dist')
 
-app.use(express.static(clientDir))
-
-// SPA fallback: let the client handle routing
-app.get('*', (_req, res) => {
-  res.sendFile(path.join(clientDir, 'index.html'))
+// Pairing window served to the Electron BrowserWindow
+app.get('/pairing-window', async (_req, res) => {
+  const qrDataUrl = await qrcode.toDataURL(pairingURL, { width: 280, margin: 1 })
+  res.send(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Mobile Remote</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0 }
+    body {
+      font-family: system-ui, sans-serif;
+      background: #1a1a1a;
+      color: #f0f0f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      gap: 16px;
+      -webkit-app-region: drag;
+      user-select: none;
+    }
+    img { border-radius: 12px; display: block }
+    h2 { font-size: 16px; font-weight: 600 }
+    p { font-size: 13px; color: #aaa }
+    .url { font-size: 11px; color: #666; word-break: break-all; text-align: center; max-width: 320px }
+  </style>
+</head>
+<body>
+  <h2>Mobile Remote</h2>
+  <img src="${qrDataUrl}" width="280" height="280" alt="QR code">
+  <p>Scan to connect</p>
+  <div class="url">${pairingURL}</div>
+</body>
+</html>`)
 })
+
+app.use(express.static(clientDir))
+app.get('*', (_req, res) => res.sendFile(path.join(clientDir, 'index.html')))
 
 const server = http.createServer(app)
 const onInput = await createInputHandler()
 const config = loadConfig()
 console.log(`[config] ${config.shortcuts.length} shortcut(s), mouse×${config.mouseSensitivity}, scroll×${config.scrollSensitivity}`)
-createWSServer(server, token, onInput, config)
 
-server.listen(PORT, '0.0.0.0', async () => {
-  console.log(`\nMobile Remote — ${DEV ? 'dev' : 'production'} — port ${PORT}`)
-  await printPairingInfo(pairingURL)
+let electronWin = null
+
+createWSServer(server, token, onInput, config, {
+  onConnect: () => {
+    if (electronWin && !electronWin.isDestroyed()) electronWin.minimize()
+  },
 })
+
+await new Promise(resolve => server.listen(PORT, '0.0.0.0', resolve))
+console.log(`\nMobile Remote — ${DEV ? 'dev' : 'production'} — port ${PORT}`)
+await printPairingInfo(pairingURL)
+
+if (electronReadyPromise) {
+  await electronReadyPromise
+
+  electronWin = new ElectronBrowserWindow({
+    width: 380,
+    height: 480,
+    resizable: false,
+    title: 'Mobile Remote',
+    autoHideMenuBar: true,
+    webPreferences: { nodeIntegration: false, contextIsolation: true },
+  })
+
+  electronWin.loadURL(`http://127.0.0.1:${PORT}/pairing-window`)
+}

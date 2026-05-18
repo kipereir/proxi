@@ -1,7 +1,7 @@
 import { WebSocketServer } from 'ws'
 import { executeShortcut } from './config.js'
 
-export function createWSServer(httpServer, token, onInput = () => {}, config = {}) {
+export function createWSServer(httpServer, token, onInput = () => {}, config = {}, { onConnect } = {}) {
   const { shortcuts = [], mouseSensitivity = 1, scrollSensitivity = 1 } = config
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' })
   let activeSocket = null
@@ -18,6 +18,7 @@ export function createWSServer(httpServer, token, onInput = () => {}, config = {
       activeSocket?.close(4002, 'replaced by new connection')
     }
     activeSocket = ws
+    onConnect?.()
 
     console.log('[ws] mobile connected')
     ws.send(JSON.stringify({ type: 'hello', shortcuts }))
