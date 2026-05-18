@@ -1,5 +1,7 @@
 # Proxi
 
+![App Icon](build/icon.png)
+
 > **Early prototype — feedback welcome.** Core features work; rough edges remain.
 
 Turn your phone's browser into a low-latency remote control for your PC. No app to install on the phone — scan a QR code and you're connected.
@@ -9,6 +11,18 @@ Turn your phone's browser into a low-latency remote control for your PC. No app 
 - Double-tap for double-click, long-press to drag
 - Keyboard input with Ctrl / Alt / Shift / Win modifier keys
 - Customisable shortcut buttons that run shell commands on the host
+
+---
+
+## Screenshots
+
+Host Window:
+
+<img src="host_window.png" alt="Host Window" width=500>
+
+Client PWA:
+
+<img src="client_pwa.png" alt="Client PWA" width=500>
 
 ---
 
@@ -33,7 +47,7 @@ Turn your phone's browser into a low-latency remote control for your PC. No app 
 ## Install
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/kipereir/proxi
 cd proxi
 npm install
 ```
@@ -75,6 +89,9 @@ mouseSensitivity: 1.5
 
 # Scroll speed multiplier (default: 1.0)
 scrollSensitivity: 1.0
+
+# If you need to manually set target address
+# ip: "192.168.1.1"
 
 shortcuts:
   - title: Browser
@@ -136,10 +153,16 @@ npm run pack:linux   # → release/Proxi-x.x.x.AppImage   (run on Linux)
 
 ### Nix (`nix run`)
 
-Starts Proxi in headless mode — QR printed to terminal, no Electron window:
+Opens the Electron QR window (same experience as the packaged app):
 
 ```bash
 nix run
+```
+
+To skip the window and print the QR code in the terminal instead:
+
+```bash
+nix run . -- --no-gui
 ```
 
 **One-time setup — compute the npm deps hash:**
@@ -148,7 +171,7 @@ nix run
 nix build 2>&1 | grep 'got:'
 ```
 
-Copy the `sha256-...` value and replace `pkgs.lib.fakeHash` in `flake.nix`, then re-run `nix build`. The hash only needs updating when `package-lock.json` changes.
+Copy the `sha256-...` value and replace the existing hash in `flake.nix`, then re-run `nix build`. The hash only needs updating when `package-lock.json` changes.
 
 ---
 
@@ -160,8 +183,22 @@ Copy the `sha256-...` value and replace `pkgs.lib.fakeHash` in `flake.nix`, then
 
 ---
 
+## Contributing
+
+Bug reports and pull requests are welcome. For larger changes, open an issue first to discuss the direction.
+
+A few areas that would be good to improve:
+- macOS support (`server/platform/darwin.js` is currently a stub)
+- TLS support for use on less-trusted networks
+
+---
+
+## License
+
+MIT — see [LICENSE.txt](LICENSE.txt).
+
+---
+
 ## Attributions
 
-This application was written entirely by Claude Sonnet 4.6, from project structure to UI choices and even the name.
-Exceptions are the planning file `mobile remote.txt` which is from ChatGPT 5.5.
-And git commit messages are by myself, since I manually tested each change before committing.
+This project was built in collaboration with [Claude Sonnet 4.6](https://claude.ai) (Anthropic), which authored the code, architecture, and even the name. The initial planning document (`mobile remote.txt`) was drafted with ChatGPT. App icon and commit messages are by the author.

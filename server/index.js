@@ -1,7 +1,7 @@
 import http from 'http'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { watch } from 'fs'
+import { watch, readFileSync } from 'fs'
 import express from 'express'
 import qrcode from 'qrcode'
 import { getLocalIP, generateToken, printPairingInfo } from './pairing.js'
@@ -12,6 +12,7 @@ import { loadConfig, resolveConfigDir } from './config.js'
 const PORT = 3847
 let DEV = process.env.NODE_ENV !== 'production'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const { name: appName } = JSON.parse(readFileSync(path.join(__dirname, '../package.json'), 'utf8'))
 const args = process.argv.slice(2)
 const GUI = !args.includes('--no-gui')
 
@@ -40,6 +41,10 @@ if (process.versions.electron) {
   const { app, BrowserWindow } = await import('electron')
   ElectronApp = app
   ElectronBrowserWindow = BrowserWindow
+  // When launched via a bare electron binary (e.g. nix run), the app path is the
+  // server/ directory, which has no package.json, so app.getName() defaults to
+  // "Electron". Set it explicitly so getPath('userData') resolves correctly.
+  app.setName(appName)
 
   if (!ElectronApp.requestSingleInstanceLock()) {
     console.log('[electron] another instance is already running')
@@ -57,7 +62,7 @@ if (process.versions.electron) {
 const configDir = resolveConfigDir(ElectronApp)
 const app = express()
 const token = generateToken()
-const localIP = getLocalIP()
+const localIP = loadConfig(configDir).ip ?? getLocalIP()
 const pairingURL = `http://${localIP}:${PORT}/?token=${token}`
 
 // In a packaged Electron app files live inside app.asar, which express can't serve via
@@ -114,18 +119,19 @@ app.get('/pairing-window', async (_req, res) => {
 
 app.post('/open-config', async (_req, res) => {
   const configFile = path.join(configDir, 'config.yaml')
-  if (process.versions.electron) {
-    const { shell } = await import('electron')
-    shell.openPath(configFile)
-  } else {
-    const { execFile } = await import('child_process')
-    const [cmd, ...cmdArgs] = process.platform === 'win32'
-      ? ['cmd', '/c', 'start', '', configFile]
-      : process.platform === 'darwin'
-      ? ['open', configFile]
-      : ['xdg-open', configFile]
-    execFile(cmd, cmdArgs)
-  }
+  const { execFile } = await import('child_process')
+  const [cmd, ...cmdArgs] = process.platform === 'win32'
+    ? ['cmd', '/c', 'start', '', configFile]
+    : process.platform === 'darwin'
+    ? ['open', configFile]
+    : ['xdg-open', configFile]
+  execFile(cmd, cmdArgs, err => {
+    if (err) {
+      console.warn('[config] opener failed:', err.message)
+      if (process.versions.electron)
+        import('electron').then(({ shell }) => shell.showItemInFolder(configFile))
+    }
+  })
   res.sendStatus(204)
 })
 

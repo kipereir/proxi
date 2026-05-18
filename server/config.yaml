@@ -4,6 +4,9 @@ mouseSensitivity: 1.0
 # Scroll speed multiplier (default: 1.0)
 scrollSensitivity: 1.0
 
+# If you need to manually set target address
+# ip: "192.168.1.1"
+
 shortcuts:
   - title: Browser
     color: "#4285F4"

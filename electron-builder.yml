@@ -1,6 +1,6 @@
 appId: io.github.proxi
 productName: Proxi
-copyright: Copyright © 2025
+copyright: Copyright © 2026
 
 # Only bundle what the packaged app actually needs at runtime.
 # client/ is dev-only (served raw in dev mode); dist/ is the production build.

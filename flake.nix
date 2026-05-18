@@ -26,7 +26,7 @@
 
         proxi = pkgs.buildNpmPackage {
           pname = "proxi";
-          version = "0.1.0";
+          version = "1.1.0";
 
           src = pkgs.lib.cleanSourceWith {
             src = ./.;
@@ -36,7 +36,7 @@
               in !(builtins.elem base [ "node_modules" "release" ".git" "dist" ]);
           };
 
-          npmDepsHash = "sha256-SaJTmcUsVKpk84eqeWh4Fxd90ttC41nVgFDFoBhWPp4=";
+          npmDepsHash = "sha256-ylwdNJfcz6Cx7Ikf4Su2bVPJnQsZgNG8moPZya0rzJ8=";
 
           nativeBuildInputs = with pkgs; [
             python3
@@ -53,8 +53,9 @@
             libjpeg
           ];
 
-          # Let pkg-config find X11 headers for @nut-tree-fork/nut-js compilation,
-          # and skip downloading the Electron binary (not needed for headless nix run).
+          # Let pkg-config find X11 headers for @nut-tree-fork/nut-js compilation.
+          # Skip downloading the npm-bundled Electron binary at install time — we use
+          # pkgs.electron from nixpkgs at runtime instead.
           env = {
             PKG_CONFIG_PATH = "${pkgs.libX11}/lib/pkgconfig:${pkgs.libXtst}/lib/pkgconfig";
             ELECTRON_SKIP_BINARY_DOWNLOAD = "1";
@@ -70,11 +71,12 @@
             mkdir -p $out/lib/proxi
             cp -r server dist package.json node_modules $out/lib/proxi/
 
-            # Wrapper sets LD_LIBRARY_PATH so the compiled nut.js .node file finds
-            # its system libraries, and ensures ydotool is on PATH for Wayland.
-            makeWrapper ${pkgs.nodejs_22}/bin/node $out/bin/proxi \
-              --add-flags "$out/lib/proxi/server/index.js" \
-              --add-flags "--no-gui" \
+            # Use the nixpkgs Electron binary so the QR window opens by default.
+            # Pass --no-gui to suppress the window (headless mode).
+            # LD_LIBRARY_PATH lets the compiled nut.js .node file find system libs.
+            makeWrapper ${pkgs.electron}/bin/electron $out/bin/proxi \
+              --add-flags "$out/lib/proxi/server/electron.cjs" \
+              --set NODE_ENV production \
               --prefix LD_LIBRARY_PATH : "${pkgs.lib.makeLibraryPath nutLibs}" \
               --prefix PATH : "${pkgs.lib.makeBinPath [ pkgs.ydotool ]}"
 

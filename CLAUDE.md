@@ -110,8 +110,9 @@ Vite proxies `/ws` → `ws://localhost:3847` in dev, so the client connects corr
 ```bash
 npm run pack:win     # vite build + electron-builder → release/Proxi Setup x.x.x.exe  (Windows only)
 npm run pack:linux   # vite build + electron-builder → release/Proxi-x.x.x.AppImage   (Linux)
-nix build            # Nix package (headless) — first run: replace pkgs.lib.fakeHash with hash from error
-nix run              # run Nix package directly
+nix build            # Nix package — first run: replace hash in flake.nix with value from error output
+nix run              # run Nix package — opens Electron QR window
+nix run . -- --no-gui  # run headless (QR printed to terminal)
 ```
 
 Config is seeded from `server/config.yaml` to the OS config dir (`~/.config/proxi/` on Linux, `%APPDATA%\Roaming\proxi\` on Windows) on first run. Live-reloads on save; "Edit Config" button in Electron window opens it in the default editor.

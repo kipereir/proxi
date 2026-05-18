@@ -81,7 +81,13 @@ export async function handleInput(msg) {
         const specialKey = KEY_MAP[msg.key]
         const charKey = CHAR_KEY[msg.key]
 
-        if (mods.length) await keyboard.pressKey(...mods)
+        // Uppercase letter typed via mobile keyboard shift (not via the Shift modifier button)
+        // — nut.js Key.A pressed without Shift produces lowercase, so inject Shift here.
+        const isUppercase = charKey !== undefined && msg.key.length === 1 &&
+          msg.key >= 'A' && msg.key <= 'Z' && !msg.modifiers?.includes('shift')
+        const allMods = isUppercase ? [...mods, Key.LeftShift] : mods
+
+        if (allMods.length) await keyboard.pressKey(...allMods)
 
         if (specialKey !== undefined) {
           await keyboard.pressKey(specialKey)
@@ -94,7 +100,7 @@ export async function handleInput(msg) {
         }
 
         // Release modifiers in reverse order (innermost first)
-        if (mods.length) await keyboard.releaseKey(...[...mods].reverse())
+        if (allMods.length) await keyboard.releaseKey(...[...allMods].reverse())
         break
       }
     }

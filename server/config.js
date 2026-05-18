@@ -42,6 +42,7 @@ export function loadConfig(configDir) {
       shortcuts:         Array.isArray(data.shortcuts) ? data.shortcuts : [],
       mouseSensitivity:  data.mouseSensitivity ?? 1,
       scrollSensitivity: data.scrollSensitivity ?? 1,
+      ip: data.ip ?? null,
     }
   } catch (err) {
     console.error('[config] failed to parse config.yaml:', err.message)

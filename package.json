@@ -1,7 +1,8 @@
 {
   "name": "proxi",
-  "version": "1.1",
-  "contributors": ["Kyle Pereira <kipereir@uwaterloo.ca>", "Claude Sonnet 4.6"],
+  "version": "1.1.0",
+  "author": "Kyle Pereira",
+  "contributors": ["Claude Sonnet 4.6"],
   "license": "MIT",
   "description": "Proxi — local web-based PC remote control",
   "private": true,

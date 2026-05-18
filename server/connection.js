@@ -96,7 +96,7 @@ export function createWSServer(httpServer, token, onInput = () => {}, config = {
   }
 
   function send(obj) {
-    if (activeSocket?.readyState === activeSocket?.OPEN) {
+    if (activeSocket && activeSocket.readyState === activeSocket.OPEN) {
       activeSocket.send(JSON.stringify(obj))
     }
   }
